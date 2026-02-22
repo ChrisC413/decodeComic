@@ -1,158 +1,140 @@
-# Captain Comic .SHP Sprite Decoder
+# comicDecode
 
-A Python tool for decoding the proprietary `.SHP` sprite files from the 1988 DOS game *The Adventures of Captain Comic* by Michael Denio.
+An experimental project reverse-engineering *The Adventures of Captain Comic* (1988) — a classic DOS shareware platformer by Michael Denio. The goal is to decode the game's proprietary binary formats (sprites, audio, tilesets) and document how they work.
+
+> **This project is mostly vibe-coded.** The decoder scripts, analysis tools, and blog-style write-ups were produced collaboratively with AI. The blog posts in `articles/` explain the reverse-engineering process and are part of the project's documentation. The blog posts are AI generates and are a mechanism for following along with the AI coding agent.
+
+> **Source game files are not included.** The `comic/` directory contents (`.SHP`, `.EGA`, `.TT2`, `.PT`, `COMIC.EXE`) are original copyrighted game data and must be supplied from your own copy of Captain Comic. The game can be found on archive.org as well as many shareware sites.
+
+---
+
+## What's been decoded
+
+### Sprites (`.SHP` files)
+
+The game's 13 sprite files use a headerless EGA planar format — five bitplanes per 16×16 frame (blue, green, red, intensity, and a transparency mask). No standard image format, no metadata, just raw bit-packed pixel data.
+
+**Decoder:** `decode_shp.py` — extracts every animation frame to scaled PNGs and sprite sheets.
+
+| File | Frames | Description |
+|------|--------|-------------|
+| BALL.SHP | 4 | Beachball (rotating stripes) |
+| BEE.SHP | 6 | Bee enemy |
+| BIRD2.SHP | 6 | Bird enemy |
+| BUG.SHP | 3 | Bug enemy |
+| CUBE.SHP | 4 | Cube collectible |
+| FB.SHP | 3 | Fireball |
+| FROG.SHP | 3 | Frog enemy |
+| GLOBE.SHP | 4 | Globe collectible |
+| ROCK.SHP | 4 | Rock hazard |
+| SAUCER.SHP | 4 | Flying saucer |
+| STAR1.SHP | 4 | Star (type 1) |
+| STAR2.SHP | 4 | Star (type 2) |
+| STAR3.SHP | 3 | Star (type 3) |
+
+### Audio (`COMIC.EXE`)
+
+All music and sound effects are embedded inside the 34KB game executable. There are no external audio files. The sound engine uses the PC Speaker via the Programmable Interval Timer (PIT), driven by a custom INT 08h timer handler and an INT 03h sound API.
+
+The executable is compressed with Turbo C EXEPACK (backward RLE). The 34KB file decompresses to ~100KB in memory — the sound data tables live in the decompressed image at addresses that don't exist in the raw file.
+
+**Decoder:** `decode_sound.py` — decompresses the EXE, extracts all sound sequences, and generates WAV files + an interactive HTML player.
+
+| Sound | Type | Notes | Duration | Description |
+|-------|------|-------|----------|-------------|
+| Main Theme | Music | 67 | 21.5s | Level theme with 6 entry points (not working) |
+| Fanfare | Jingle | 9 | 2.6s | Stage transition |
+| Item Jingle | Jingle | 7 | 1.8s | Item pickup |
+| Achievement | Jingle | 5 | 1.3s | Victory phrase |
+| Damage Sweep | SFX | 8 | 0.4s | Chromatic glissando |
+| Death Sound | SFX | 3 | 0.3s | Descending bass tones |
+| Powerup | SFX | 4 | 0.4s | D major arpeggio |
+| Bass Phrase | SFX | 4 | 1.4s | Transition motif |
+| Alert Beep | SFX | 1 | 1.2s | Sustained warning tone |
+| Blip Low | SFX | 2 | 0.1s | Quick low chirp |
+| Blip High | SFX | 2 | 0.1s | Quick high chirp |
+
+### Not yet decoded
+
+- `.EGA` — compressed tileset/UI graphics (likely RLE encoded)
+- `.TT2` — tile map data
+- `.PT` — palette and level data
+
+---
 
 ## Requirements
 
 - Python 3.6+
-- [Pillow](https://pillow.readthedocs.io/) (PIL fork)
+- [Pillow](https://pillow.readthedocs.io/) (for sprite decoding only)
 
 ```bash
 pip install Pillow
 ```
 
+The sound decoder has no external dependencies — just the Python standard library.
+
 ## Usage
 
-### Decode a single sprite
+### Sprites
 
 ```bash
+# Single sprite
 python decode_shp.py comic/BALL.SHP
-```
 
-This will:
-- Print an ASCII preview of each animation frame to the terminal
-- Save 8× scaled PNGs to `decoded_sprites/`
-
-### Decode all sprites
-
-```bash
+# All sprites
 python decode_shp.py --all comic decoded_sprites
 ```
 
-Decodes every `.SHP` file in the `comic/` directory and writes output to `decoded_sprites/`.
+Open `sprite_viewer.html` in a browser to see the decoded sprites.
 
-### View results
-
-Open `sprite_viewer.html` in a browser (or serve it locally) to see all decoded sprites in a visual gallery:
+### Audio
 
 ```bash
-python -m http.server 8765
-# then open http://localhost:8765/sprite_viewer.html
+python decode_sound.py
 ```
 
-## Output
+Outputs 11 WAV files, a `manifest.json`, and an interactive `player.html` to `decoded_sounds/`.
 
-For each `.SHP` file the decoder produces:
-
-| Output | Description |
-|--------|-------------|
-| `BALL_sheet.png` | Horizontal sprite sheet with all frames side-by-side |
-| `BALL/BALL_frame0.png` | Individual frame PNGs |
-
-All images are exported at 8× scale (128×128 px) using nearest-neighbor interpolation to preserve sharp pixel art.
-
-## .SHP File Format
-
-The format has **no header**. The entire file is raw sprite data.
-
-### Frame layout (160 bytes per frame)
-
-Each 16×16 sprite frame is stored as **5 sequential bitplanes**, 32 bytes each:
-
-| Offset | Plane | Purpose |
-|--------|-------|---------|
-| +0 | Plane 0 | Blue channel |
-| +32 | Plane 1 | Green channel |
-| +64 | Plane 2 | Red channel |
-| +96 | Plane 3 | Intensity channel |
-| +128 | Plane 4 | AND mask (transparency) |
-
-**Number of frames** = `file_size / 160`
-
-### Bitplane encoding
-
-Each plane stores 16 rows of 2 bytes (big-endian bit order):
-
-```
-Byte 0: pixels 0–7    (MSB = pixel 0, LSB = pixel 7)
-Byte 1: pixels 8–15   (MSB = pixel 8, LSB = pixel 15)
-```
-
-### Color reconstruction
-
-For each pixel, the 4 color planes combine into a 4-bit EGA color index:
-
-```
-color_index = (Intensity << 3) | (Red << 2) | (Green << 1) | Blue
-```
-
-This indexes into the standard EGA 16-color palette:
-
-| Index | Color | Hex |
-|-------|-------|-----|
-| 0 | Black | `#000000` |
-| 1 | Blue | `#0000AA` |
-| 2 | Green | `#00AA00` |
-| 3 | Cyan | `#00AAAA` |
-| 4 | Red | `#AA0000` |
-| 5 | Magenta | `#AA00AA` |
-| 6 | Brown | `#AA5500` |
-| 7 | Light Gray | `#AAAAAA` |
-| 8 | Dark Gray | `#555555` |
-| 9 | Light Blue | `#5555FF` |
-| 10 | Light Green | `#55FF55` |
-| 11 | Light Cyan | `#55FFFF` |
-| 12 | Light Red | `#FF5555` |
-| 13 | Light Magenta | `#FF55FF` |
-| 14 | Yellow | `#FFFF55` |
-| 15 | White | `#FFFFFF` |
-
-### AND mask (transparency)
-
-The 5th plane is a bitmask for compositing:
-
-- `1` = transparent (background shows through)
-- `0` = opaque sprite pixel
-
-## Sprite inventory
-
-| File | Frames | Size | Description |
-|------|--------|------|-------------|
-| BALL.SHP | 4 | 640 B | Beachball (rotating stripes) |
-| BEE.SHP | 6 | 960 B | Bee enemy |
-| BIRD2.SHP | 6 | 960 B | Bird enemy |
-| BUG.SHP | 3 | 480 B | Bug enemy |
-| CUBE.SHP | 4 | 640 B | Cube collectible |
-| FB.SHP | 3 | 480 B | Fireball |
-| FROG.SHP | 3 | 480 B | Frog enemy |
-| GLOBE.SHP | 4 | 640 B | Globe collectible |
-| ROCK.SHP | 4 | 640 B | Rock hazard |
-| SAUCER.SHP | 4 | 640 B | Flying saucer |
-| STAR1.SHP | 4 | 640 B | Star (type 1) |
-| STAR2.SHP | 4 | 640 B | Star (type 2) |
-| STAR3.SHP | 3 | 480 B | Star (type 3) |
+---
 
 ## Project structure
 
 ```
 comicDecode/
-├── comic/              # Original game files
-│   ├── *.SHP           # Sprite files (decoded by this tool)
-│   ├── *.EGA           # EGA graphics (tileset/UI — not yet decoded)
-│   ├── *.TT2           # Tile map data
-│   └── *.PT            # Level/palette data
-├── decoded_sprites/    # Output directory
-├── decode_shp.py       # The decoder script
-├── sprite_viewer.html  # HTML gallery viewer
-└── README.md           # This file
+├── comic/                # Game files (not included — supply your own)
+│   ├── COMIC.EXE         # Main executable (contains all audio)
+│   ├── *.SHP             # Sprite files
+│   ├── *.EGA             # Tileset/UI graphics
+│   ├── *.TT2             # Tile map data
+│   └── *.PT              # Palette/level data
+├── decoded_sprites/      # Decoded sprite PNGs
+├── decoded_sounds/       # Decoded audio WAVs + HTML player
+├── articles/             # Blog-style write-ups (vibe-coded)
+│   ├── decoding-captain-comic-sprites.md
+│   └── extracting-captain-comic-audio.html
+├── decode_shp.py         # Sprite decoder
+├── decode_sound.py       # Sound decoder (incl. EXEPACK decompressor)
+├── sprite_viewer.html    # Sprite gallery
+└── README.md
 ```
+
+## Articles
+
+The `articles/` directory contains detailed write-ups documenting the reverse-engineering process:
+
+- **Decoding Captain Comic Sprites** — Cracking the headerless EGA planar `.SHP` format, understanding bitplane graphics, and reconstructing pixel data from five interleaved monochrome layers.
+- **Extracting Captain Comic Audio** — Finding the sound engine in raw x86 machine code, reverse-engineering the EXEPACK compression, and pulling 11 sounds out of a 34KB executable.
+
+These are blog-style posts meant to explain the project's progress and findings. Like the rest of this project, they were produced experimentally with AI assistance.
 
 ## macOS Apple Silicon note
 
-If you're running macOS on Apple Silicon with a system Python that defaults to x86_64 emulation, Pillow's compiled C extensions may fail with an architecture mismatch error. Force the correct architecture:
+If Pillow fails with an architecture mismatch on Apple Silicon, force the native architecture:
 
 ```bash
 arch -arm64 python3 decode_shp.py comic/BALL.SHP
 ```
 
-Or create a native ARM virtual environment to avoid the issue entirely.
+---
+
+*The Adventures of Captain Comic was created by Michael Denio and released as shareware in 1988. This project is an independent reverse-engineering effort for educational purposes.*
