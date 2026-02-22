@@ -1,0 +1,4 @@
+comic/
+.venv/
+__pycache__/
+decoded*/

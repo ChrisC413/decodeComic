@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extracting Audio from a 1990 DOS Executable — Without Source Code</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..900;1,8..60,300..900&family=Source+Code+Pro:wght@400;600&family=Inter:wght@400;500;600&display=swap');
+
+        :root {
+            --bg: #fff;
+            --text: #242424;
+            --text-secondary: #6b6b6b;
+            --accent: #1a8917;
+            --accent-bg: #f0faf0;
+            --code-bg: #f6f8fa;
+            --code-border: #e1e4e8;
+            --border: #e6e6e6;
+            --heading: #191919;
+            --link: #1a8917;
+            --blockquote-border: #1a8917;
+            --blockquote-bg: #f9f9f9;
+            --table-header-bg: #f6f8fa;
+            --table-border: #d0d7de;
+            --highlight: #fff3cd;
+            --callout-bg: #f0f7ff;
+            --callout-border: #0969da;
+            --serif: 'Source Serif 4', 'Georgia', 'Times New Roman', serif;
+            --mono: 'Source Code Pro', 'SF Mono', 'Cascadia Code', 'Fira Code', monospace;
+            --sans: 'Inter', -apple-system, 'Segoe UI', 'Helvetica Neue', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--serif);
+            font-size: 20px;
+            line-height: 1.72;
+            color: var(--text);
+            background: var(--bg);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .article-container {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 40px 24px 80px;
+        }
+
+        /* ---- Header / Meta ---- */
+        .article-meta {
+            margin-bottom: 32px;
+        }
+
+        .article-meta .topic-tag {
+            display: inline-block;
+            font-family: var(--sans);
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--accent);
+            background: var(--accent-bg);
+            padding: 4px 10px;
+            border-radius: 100px;
+            margin-bottom: 20px;
+        }
+
+        h1.article-title {
+            font-family: var(--serif);
+            font-size: 42px;
+            font-weight: 700;
+            line-height: 1.18;
+            color: var(--heading);
+            letter-spacing: -0.5px;
+            margin-bottom: 16px;
+        }
+
+        .article-subtitle {
+            font-family: var(--serif);
+            font-size: 22px;
+            font-weight: 300;
+            line-height: 1.5;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+
+        .author-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: var(--sans);
+            font-size: 14px;
+            color: var(--text-secondary);
+            padding-bottom: 32px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 40px;
+        }
+
+        .author-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .author-info .author-name {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        .author-info .publish-details {
+            font-size: 13px;
+        }
+
+        /* ---- Headings ---- */
+        h2 {
+            font-family: var(--serif);
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--heading);
+            margin-top: 48px;
+            margin-bottom: 16px;
+            line-height: 1.3;
+            letter-spacing: -0.3px;
+        }
+
+        h3 {
+            font-family: var(--serif);
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--heading);
+            margin-top: 36px;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        /* ---- Body Text ---- */
+        p {
+            margin-bottom: 20px;
+        }
+
+        a {
+            color: var(--link);
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 2px;
+        }
+
+        a:hover {
+            text-decoration-thickness: 2px;
+        }
+
+        strong {
+            font-weight: 700;
+        }
+
+        em {
+            font-style: italic;
+        }
+
+        /* ---- Code ---- */
+        code {
+            font-family: var(--mono);
+            font-size: 0.85em;
+            background: var(--code-bg);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid var(--code-border);
+        }
+
+        pre {
+            background: var(--code-bg);
+            border: 1px solid var(--code-border);
+            border-radius: 8px;
+            padding: 20px 24px;
+            overflow-x: auto;
+            margin: 24px 0;
+            line-height: 1.55;
+        }
+
+        pre code {
+            background: none;
+            border: none;
+            padding: 0;
+            font-size: 14.5px;
+        }
+
+        .code-caption {
+            font-family: var(--sans);
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-align: center;
+            margin-top: -16px;
+            margin-bottom: 24px;
+        }
+
+        /* ---- Blockquote ---- */
+        blockquote {
+            border-left: 3px solid var(--blockquote-border);
+            margin: 28px 0;
+            padding: 4px 0 4px 24px;
+            font-style: italic;
+            color: var(--text-secondary);
+        }
+
+        blockquote p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* ---- Lists ---- */
+        ul, ol {
+            margin: 16px 0 24px 24px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        /* ---- Callout Boxes ---- */
+        .callout {
+            background: var(--callout-bg);
+            border-left: 4px solid var(--callout-border);
+            border-radius: 0 8px 8px 0;
+            padding: 16px 20px;
+            margin: 28px 0;
+            font-size: 0.92em;
+        }
+
+        .callout-title {
+            font-family: var(--sans);
+            font-weight: 600;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--callout-border);
+            margin-bottom: 6px;
+        }
+
+        /* ---- Tables ---- */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 24px 0;
+            font-size: 0.88em;
+        }
+
+        thead th {
+            background: var(--table-header-bg);
+            font-family: var(--sans);
+            font-weight: 600;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            text-align: left;
+            padding: 10px 14px;
+            border: 1px solid var(--table-border);
+        }
+
+        tbody td {
+            padding: 10px 14px;
+            border: 1px solid var(--table-border);
+            vertical-align: top;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #fafbfc;
+        }
+
+        td code {
+            font-size: 0.88em;
+        }
+
+        /* ---- Figures ---- */
+        .figure {
+            margin: 36px 0;
+            text-align: center;
+        }
+
+        .figure img {
+            max-width: 100%;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .figure figcaption, .figure .caption {
+            font-family: var(--sans);
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 10px;
+            line-height: 1.5;
+        }
+
+        /* ---- Diagram: ASCII Art Box ---- */
+        .diagram-box {
+            background: #fafbfc;
+            border: 1px solid var(--code-border);
+            border-radius: 8px;
+            padding: 24px 28px;
+            margin: 28px 0;
+            text-align: center;
+            overflow-x: auto;
+        }
+
+        .diagram-box pre {
+            background: none;
+            border: none;
+            padding: 0;
+            margin: 0;
+            display: inline-block;
+            text-align: left;
+        }
+
+        .diagram-box .caption {
+            font-family: var(--sans);
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 12px;
+        }
+
+        /* ---- Hex Dump Styling ---- */
+        .hex-dump {
+            background: #1e1e2e;
+            color: #cdd6f4;
+            border-radius: 8px;
+            padding: 20px 24px;
+            margin: 24px 0;
+            overflow-x: auto;
+            font-family: var(--mono);
+            font-size: 13.5px;
+            line-height: 1.65;
+        }
+
+        .hex-dump .offset { color: #6c7086; }
+        .hex-dump .highlight { color: #f38ba8; font-weight: 600; }
+        .hex-dump .data { color: #a6e3a1; }
+        .hex-dump .terminator { color: #f9e2af; font-weight: 600; }
+        .hex-dump .annotation { color: #74c7ec; font-style: italic; }
+
+        /* ---- Separator ---- */
+        hr {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 48px 0;
+        }
+
+        .section-divider {
+            text-align: center;
+            margin: 48px 0;
+            color: var(--text-secondary);
+            font-size: 24px;
+            letter-spacing: 12px;
+        }
+
+        /* ---- Footer ---- */
+        .article-footer {
+            border-top: 1px solid var(--border);
+            margin-top: 56px;
+            padding-top: 28px;
+            font-family: var(--sans);
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .article-footer em {
+            font-style: italic;
+        }
+
+        /* ---- Tags ---- */
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+            list-style: none;
+            padding: 0;
+        }
+
+        .tag-list li {
+            margin: 0;
+        }
+
+        .tag-list a {
+            font-family: var(--sans);
+            font-size: 13px;
+            color: var(--text-secondary);
+            background: #f2f2f2;
+            padding: 5px 14px;
+            border-radius: 100px;
+            text-decoration: none;
+            transition: background 0.15s;
+        }
+
+        .tag-list a:hover {
+            background: #e5e5e5;
+        }
+
+        /* ---- Responsive ---- */
+        @media (max-width: 720px) {
+            .article-container { padding: 24px 16px 60px; }
+            h1.article-title { font-size: 32px; }
+            h2 { font-size: 24px; }
+            pre { padding: 16px; }
+            pre code { font-size: 13px; }
+            .hex-dump { font-size: 11.5px; padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <article class="article-container">
+
+        <!-- ---- Header ---- -->
+        <div class="article-meta">
+            <span class="topic-tag">Reverse Engineering</span>
+
+            <h1 class="article-title">Extracting Audio from a 1990 DOS Executable&nbsp;&mdash; Without Source Code</h1>
+
+            <p class="article-subtitle">
+                How I reverse-engineered the sound engine in <em>Captain Comic</em>, decompressed a packed binary, and pulled 11 sounds out of a 34KB executable.
+            </p>
+
+            <div class="author-row">
+                <div class="author-avatar">CC</div>
+                <div class="author-info">
+                    <div class="author-name">Christopher Cowin</div>
+                    <div class="publish-details">20 min read</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== INTRODUCTION ===== -->
+        <p>
+            In 1988, Michael Denio released <em>The Adventures of Captain Comic</em>&nbsp;&mdash; one of the first side-scrolling platformers for IBM PC compatibles. It was shareware, spread on floppy disks and BBS boards, and it made the most of hardware that, by today's standards, is comically limited.
+        </p>
+        <p>
+            In a previous article, I cracked the game's proprietary sprite format. This time, the target is audio. There are no <code>.WAV</code> files in Captain Comic's directory. No <code>.MID</code> files. No <code>.VOC</code> files. Every note the game plays is buried inside a single 34KB DOS executable: <code>COMIC.EXE</code>.
+        </p>
+        <p>
+            This is the story of how I found it all&nbsp;&mdash; the sound engine, the data format, the compression scheme hiding everything from view&nbsp;&mdash; and extracted 11 playable sounds from raw machine code that hasn't run natively in decades.
+        </p>
+
+        <div class="section-divider">&bull; &bull; &bull;</div>
+
+        <!-- ===== PART 1: THE STARTING POINT ===== -->
+        <h2>The Starting Point</h2>
+
+        <p>
+            Captain Comic's game directory is spartan. <code>.SHP</code> files for sprites, <code>.EGA</code> for tilesets, <code>.TT2</code> for tile maps, <code>.PT</code> for palettes and level data. And sitting among them: <code>COMIC.EXE</code>, 34,297 bytes, dated July 17, 1991.
+        </p>
+        <p>
+            The game has music&nbsp;&mdash; a catchy main theme that plays during levels&nbsp;&mdash; and sound effects for jumping, taking damage, collecting items, and dying. They sound like bleepy, buzzy square waves. This is PC Speaker audio: no sound card, no MIDI synthesizer, just a single-channel piezoelectric speaker driven by raw voltage toggling. Every IBM PC had one, and in 1988-1990, it was the only audio hardware a DOS game could count on.
+        </p>
+        <p>
+            Since there are no external audio files, every sound must live inside <code>COMIC.EXE</code>. The question is <em>where</em>&nbsp;&mdash; and in <em>what format</em>.
+        </p>
+
+        <!-- ===== PART 2: HOW PC SPEAKER SOUND WORKS ===== -->
+        <h2>How PC Speaker Sound Works</h2>
+
+        <p>
+            To understand how the audio data is structured, you first need to understand how DOS games produced sound through the PC Speaker. The technique is elegant in its simplicity.
+        </p>
+        <p>
+            The IBM PC contains an Intel 8253 <strong>Programmable Interval Timer</strong> (PIT)&nbsp;&mdash; a chip with three independent countdown channels. Channel 0 drives the system clock. Channel 1 refreshes DRAM. Channel 2 is wired to the PC Speaker.
+        </p>
+        <p>
+            To produce a tone, a program does three things:
+        </p>
+        <ol>
+            <li><strong>Configure the PIT</strong>: Write <code>0xB6</code> to I/O port <code>0x43</code> (the PIT control register). This sets Channel 2 to "mode 3"&nbsp;&mdash; square wave generator.</li>
+            <li><strong>Set the frequency</strong>: Write a 16-bit <strong>divisor</strong> to I/O port <code>0x42</code> (Channel 2 data, low byte then high byte). The PIT's base clock runs at 1,193,182 Hz. The output frequency is <code>1193182 / divisor</code>.</li>
+            <li><strong>Enable the speaker</strong>: Read I/O port <code>0x61</code>, set bits 0 and 1, write it back. This connects Channel 2's output to the physical speaker cone.</li>
+        </ol>
+        <p>
+            To silence the speaker, clear those two bits on port <code>0x61</code>. That's it. One frequency at a time, on or off. No volume control. No waveform selection. Want to play a melody? Change the divisor 18 times per second and hope it sounds like music.
+        </p>
+
+        <div class="callout">
+            <div class="callout-title">Key Insight</div>
+            <p>
+                A PIT divisor of <code>5424</code> produces 1,193,182 / 5424 &asymp; 220 Hz&nbsp;&mdash; the note A3. A divisor of <code>4561</code> produces &asymp;261.6 Hz&nbsp;&mdash; middle C (C4). The game doesn't store frequencies or note names. It stores raw PIT divisors.
+            </p>
+        </div>
+
+        <!-- ===== PART 3: FINDING THE SOUND ENGINE ===== -->
+        <h2>Finding the Sound Engine</h2>
+
+        <p>
+            Step one was scanning the executable for PC Speaker I/O instructions. Using the Capstone disassembly framework, I searched for every <code>OUT</code> instruction targeting ports <code>0x42</code>, <code>0x43</code>, or <code>0x61</code>.
+        </p>
+        <p>
+            The results clustered into a tight region of the binary. A block of code at file offset <code>0x0891</code> contained the telltale sequence:
+        </p>
+
+<pre><code><span style="color:#6c7086">; Configure PIT Channel 2 for square wave mode</span>
+mov  al, 0xB6
+out  0x43, al        <span style="color:#6c7086">; PIT control: channel 2, mode 3, binary</span>
+
+<span style="color:#6c7086">; Load divisor into Channel 2</span>
+mov  al, bl
+out  0x42, al        <span style="color:#6c7086">; Low byte of divisor</span>
+mov  al, bh
+out  0x42, al        <span style="color:#6c7086">; High byte of divisor</span>
+
+<span style="color:#6c7086">; Enable speaker</span>
+in   al, 0x61
+or   al, 3
+out  0x61, al        <span style="color:#6c7086">; Set bits 0+1 → speaker on</span></code></pre>
+        <p class="code-caption">The core tone-generation routine. BX holds the PIT divisor.</p>
+
+        <p>
+            This was the sound engine's inner loop. From here, I traced outward to understand the full architecture.
+        </p>
+
+        <h3>The Interrupt-Driven Architecture</h3>
+        <p>
+            The sound engine is built on two interrupt handlers:
+        </p>
+        <ul>
+            <li><strong>INT 08h</strong> (timer tick)&nbsp;&mdash; Hooked to point at <code>CS:0x0691</code>. This fires approximately 18.2 times per second (the standard DOS timer rate). Each tick, it decrements a duration counter. When it reaches zero, it reads the next <em>(divisor, duration)</em> pair from the current sound data and programs the PIT.</li>
+            <li><strong>INT 03h</strong> (breakpoint, repurposed)&nbsp;&mdash; Hooked to point at <code>CS:0x0857</code>. Instead of debugging, the game uses <code>INT 3</code> as a <strong>sound API</strong>. Game code throughout the binary executes <code>INT 3</code> with parameters in registers to control playback.</li>
+        </ul>
+
+        <div class="callout">
+            <div class="callout-title">Why INT 3?</div>
+            <p>
+                Using <code>INT 3</code> as a function dispatch is an unusual but clever trick. The instruction is a single byte (<code>0xCC</code>), saving code space compared to a <code>CALL FAR</code> (5 bytes). In a 34KB executable where every byte counts, this is meaningful. It also provides a clean API boundary&nbsp;&mdash; any code anywhere in the program can trigger a sound with a one-byte instruction.
+            </p>
+        </div>
+
+        <p>
+            The INT 3 handler accepts a command in <code>AL</code>:
+        </p>
+
+        <table>
+            <thead>
+                <tr><th>AL</th><th>Command</th><th>Parameters</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><code>0</code></td><td>Enable sound</td><td>&mdash;</td></tr>
+                <tr><td><code>1</code></td><td>Play sound</td><td><code>DS:BX</code> = data pointer, <code>CL</code> = priority</td></tr>
+                <tr><td><code>2</code></td><td>Mute</td><td>&mdash;</td></tr>
+                <tr><td><code>3</code></td><td>Stop</td><td>&mdash;</td></tr>
+                <tr><td><code>4</code></td><td>Query status</td><td>Returns state in <code>AL</code></td></tr>
+            </tbody>
+        </table>
+
+        <p>
+            The "play" command (AL=1) is the interesting one. It takes a pointer in <code>DS:BX</code> to a sound data table and a priority value in <code>CL</code>. If a higher-priority sound is already playing, the new one is silently ignored. This prevents sound effects from cutting off the main theme music indiscriminately&nbsp;&mdash; a critical UX detail when you only have one audio channel.
+        </p>
+
+        <!-- ===== PART 4: THE SOUND DATA FORMAT ===== -->
+        <h2>The Sound Data Format</h2>
+
+        <p>
+            With the engine understood, I could now deduce the data format by watching what the INT 08h handler <em>reads</em>.
+        </p>
+        <p>
+            The playback loop at file offset <code>0x09D0</code> does this on every timer tick:
+        </p>
+
+<pre><code>dec  word [duration_counter]    <span style="color:#6c7086">; Count down current note</span>
+jnz  .still_playing
+
+<span style="color:#6c7086">; Current note finished — load next</span>
+mov  bx, [data_pointer]
+mov  ax, es:[bx]                <span style="color:#6c7086">; Read PIT divisor (16-bit LE)</span>
+or   ax, ax
+jz   .sequence_done             <span style="color:#6c7086">; Divisor = 0 → end of sequence</span>
+
+<span style="color:#6c7086">; Program tone and advance pointer</span>
+call set_pit_frequency           <span style="color:#6c7086">; Use AX as new divisor</span>
+mov  cx, es:[bx+2]              <span style="color:#6c7086">; Read duration in ticks</span>
+mov  [duration_counter], cx
+add  [data_pointer], 4          <span style="color:#6c7086">; Advance to next note</span></code></pre>
+
+        <p>
+            This reveals the format completely:
+        </p>
+
+        <div class="diagram-box">
+<pre>
+┌────────────────────┬────────────────────┐
+│  PIT Divisor (u16) │  Duration (u16)    │
+│  little-endian     │  in timer ticks    │
+├────────────────────┼────────────────────┤
+│  PIT Divisor (u16) │  Duration (u16)    │
+├────────────────────┼────────────────────┤
+│        ...         │        ...         │
+├────────────────────┼────────────────────┤
+│      0x0000        │  (don't care)      │  ← terminator
+└────────────────────┴────────────────────┘
+</pre>
+            <div class="caption">Sound data format: sequential (divisor, duration) pairs, 4 bytes each, zero-terminated.</div>
+        </div>
+
+        <p>
+            Each note is 4 bytes: a 16-bit little-endian PIT divisor followed by a 16-bit duration in timer ticks. At the standard DOS timer rate of 18.2065 Hz, each tick is approximately 54.9 milliseconds. A duration of <code>6</code> means the note sustains for about 330ms.
+        </p>
+        <p>
+            The sequence ends when the engine reads a divisor of <code>0x0000</code>.
+        </p>
+
+        <h3>A Concrete Example</h3>
+
+        <p>
+            Here's what the raw bytes of the main theme's opening look like:
+        </p>
+
+        <div class="hex-dump">
+<span class="offset">027C4:</span>  <span class="highlight">BE 1F</span> <span class="data">03 00</span>  <span class="highlight">48 1C</span> <span class="data">03 00</span>  <span class="highlight">B1 1A</span> <span class="data">06 00</span>  <span class="highlight">30 15</span> <span class="data">03 00</span><br>
+<span class="offset">027D4:</span>  <span class="highlight">30 15</span> <span class="data">06 00</span>  <span class="highlight">30 15</span> <span class="data">03 00</span>  <span class="highlight">30 15</span> <span class="data">03 00</span>  <span class="highlight">30 15</span> <span class="data">03 00</span><br>
+<span class="offset">027E4:</span>  <span class="highlight">C8 17</span> <span class="data">06 00</span>  <span class="highlight">B1 1A</span> <span class="data">06 00</span>  ...<br>
+<br>
+<span class="annotation">  ↑ divisors          ↑ durations</span><br>
+<span class="annotation">  0x1FBE = 8126       3 ticks</span>   → 1193182/8126 ≈ <strong style="color:#f38ba8">146.8 Hz (D3)</strong><br>
+<span class="annotation">  0x1C48 = 7240       3 ticks</span>   → 1193182/7240 ≈ <strong style="color:#f38ba8">164.8 Hz (E3)</strong><br>
+<span class="annotation">  0x1AB1 = 6833       6 ticks</span>   → 1193182/6833 ≈ <strong style="color:#f38ba8">174.6 Hz (F3)</strong><br>
+<span class="annotation">  0x1530 = 5424       3 ticks</span>   → 1193182/5424 ≈ <strong style="color:#f38ba8">220.0 Hz (A3)</strong>
+        </div>
+
+        <p>
+            The theme opens with D–E–F–A, and you can hear the melody take shape from pure arithmetic.
+        </p>
+
+        <!-- ===== PART 5: THE DS PROBLEM ===== -->
+        <h2>Tracing Every Sound Call</h2>
+
+        <p>
+            The sound engine was understood. The data format was known. Now I needed to find every sound in the binary.
+        </p>
+        <p>
+            I scanned every <code>INT 3</code> call site in the executable, filtering for the "play sound" pattern: <code>AL=1</code>, with <code>BX</code> loaded from an immediate value. This revealed <strong>18 call sites</strong> referencing <strong>14 unique data addresses</strong>. The addresses were all in the range <code>DS:0xD2E9</code> through <code>DS:0xD4B5</code>.
+        </p>
+        <p>
+            And here's where things went sideways.
+        </p>
+        <p>
+            <code>COMIC.EXE</code> is 34,297 bytes on disk. The address <code>0xD2E9</code> is 53,993 in decimal&nbsp;&mdash; well past the end of the file. Something was wrong. Either my address calculations were off, or the executable was much larger in memory than on disk.
+        </p>
+        <p>
+            It was the latter.
+        </p>
+
+        <div class="section-divider">&bull; &bull; &bull;</div>
+
+        <!-- ===== PART 6: EXEPACK ===== -->
+        <h2>The EXEPACK Problem</h2>
+
+        <p>
+            The clue was in the executable's entry point. DOS MZ executables store their initial <code>CS:IP</code> in the file header. For <code>COMIC.EXE</code>, the entry point didn't land in the game code&nbsp;&mdash; it landed on a <strong>decompression stub</strong>.
+        </p>
+        <p>
+            The first instructions to execute when <code>COMIC.EXE</code> loads aren't game logic. They're a decompression routine that unpacks the <em>real</em> program from a compressed image into memory. Only then does it jump to the actual game code.
+        </p>
+        <p>
+            This is <strong>EXEPACK</strong> compression, a technique used by the Turbo C linker in the late 1980s.  The compiler's linker could optionally compress the executable's code and data segments using run-length encoding, prepend a tiny decompression stub, and produce a smaller <code>.EXE</code>. At load time, DOS loads the compressed image, the stub decompresses it in place, and execution proceeds normally. The game never knows the difference.
+        </p>
+        <p>
+            But <em>we</em> know the difference. We're staring at compressed data and trying to read it as sound tables.
+        </p>
+
+        <h3>The Decompression Algorithm</h3>
+
+        <p>
+            I reverse-engineered the decompression stub from its x86 disassembly. The algorithm works <strong>backward</strong>&nbsp;&mdash; it reads from the end of the compressed image and writes toward the beginning of a larger destination buffer. This backward traversal is elegant: it allows in-place decompression without overwriting data you haven't read yet.
+        </p>
+        <p>
+            Each block starts with a <strong>flag byte</strong> and a <strong>16-bit count</strong>:
+        </p>
+
+<pre><code><span style="color:#6c7086">flag byte</span>     <span style="color:#6c7086">meaning</span>
+─────────     ──────────────────────────────────
+0xB0, 0xB1    <strong>RLE fill</strong>: read 1 data byte, repeat it <em>count</em> times
+anything else <strong>Literal copy</strong>: copy next <em>count</em> bytes verbatim</code></pre>
+
+        <p>
+            The destination size is stored in the decompression stub itself: a value at offset +0x0C from the entry point, interpreted as a paragraph count (multiply by 16 to get bytes).
+        </p>
+        <p>
+            I implemented this in Python:
+        </p>
+
+<pre><code>def decompress_exe(data):
+    header_size = struct.unpack_from('&lt;H', data, 8)[0] * 16
+    e_cs = struct.unpack_from('&lt;H', data, 0x16)[0]
+    startup_file = header_size + e_cs * 16
+
+    <span style="color:#6c7086"># Destination size from decompressor stub</span>
+    val_0C = struct.unpack_from('&lt;H', data, startup_file + 0x0C)[0]
+    dest_size = val_0C * 16
+    dest = bytearray(dest_size)
+
+    <span style="color:#6c7086"># Read backward from end of compressed image</span>
+    si = startup_file - 1
+    di = dest_size - 1
+
+    while si >= header_size + 2 and di >= 0:
+        flag = data[si]; si -= 1
+        count = data[si] | (data[si+1] &lt;&lt; 8)
+        si -= 2
+
+        if (flag &amp; 0xFE) == 0xB0:
+            <span style="color:#6c7086"># RLE: fill with single byte</span>
+            fill = data[si]; si -= 1
+            for _ in range(count):
+                dest[di] = fill; di -= 1
+        else:
+            <span style="color:#6c7086"># Literal: copy bytes verbatim</span>
+            for _ in range(count):
+                dest[di] = data[si]
+                si -= 1; di -= 1
+
+    return bytes(dest)</code></pre>
+        <p class="code-caption">The backward RLE decompressor. 33,440 compressed bytes decompress to 100,208 bytes.</p>
+
+        <p>
+            The compression ratio is about <strong>3:1</strong>. A 34KB file on disk inflates to nearly 100KB in memory. No wonder the sound data addresses pointed past the end of the file.
+        </p>
+
+        <h3>Verifying Correctness</h3>
+
+        <p>
+            How do you know a decompressor is working correctly when you have no reference output? You look for known patterns.
+        </p>
+        <p>
+            I already knew the exact bytes of the PIT setup routine from the compressed file (those instructions landed in literal blocks and survived compression intact). After decompression, I searched for those bytes in the decompressed image and found them at exactly the right offset. I also searched for the game's title string&nbsp;&mdash; <code>"Captain Comic I - Planet of Death"</code>&nbsp;&mdash; and found it intact.
+        </p>
+        <p>
+            The decompressor was correct.
+        </p>
+
+        <!-- ===== PART 7: FINDING THE DATA ===== -->
+        <h2>Mapping the Sound Data</h2>
+
+        <p>
+            With the full decompressed memory image in hand, I could now resolve those mystery addresses. The game's data segment base offset turned out to be <code>0xAB25</code> within the decompressed image. So a reference to <code>DS:0xD2E9</code> maps to decompressed offset <code>0xD2E9 - 0xAB25 = 0x27C4</code>.
+        </p>
+        <p>
+            Offset <code>0x27C4</code> in the decompressed image&nbsp;&mdash; that's exactly where I'd expect to find the main theme. And there it was: the same D–E–F–A byte pattern from the compressed literal blocks, now sitting in context with the full 67-note melody intact.
+        </p>
+
+        <h3>Two Sound Regions</h3>
+        <p>
+            Cross-referencing all 14 unique addresses with the decompressed image revealed that the sound data lives in <strong>two separate regions</strong>:
+        </p>
+        <ol>
+            <li><strong>The main theme</strong> at decompressed offset <code>0x027C4</code>&nbsp;&mdash; a single 67-note melody, 268 bytes long, with 6 different entry points so the game can start playback from different sections depending on context.</li>
+            <li><strong>Sound effects and jingles</strong> packed tightly in the range <code>0x0FAE0</code> through <code>0x0FC20</code>&nbsp;&mdash; ten short sequences stacked sequentially.</li>
+        </ol>
+        <p>
+            Not all 14 addresses pointed to sound data. Some mapped to regions containing XOR-encoded text strings&nbsp;&mdash; likely game messages stored in a different data table. The INT 3 scan had produced false positives where <code>MOV BX, immediate</code> instructions happened to precede <code>INT 3</code> calls for non-sound purposes. After filtering, <strong>11 genuine sound sequences</strong> remained.
+        </p>
+
+        <!-- ===== PART 8: THE CATALOG ===== -->
+        <h2>The Complete Sound Catalog</h2>
+
+        <p>
+            Here are all 11 sounds extracted from <code>COMIC.EXE</code>:
+        </p>
+
+        <table>
+            <thead>
+                <tr><th>Label</th><th>Type</th><th>Notes</th><th>Duration</th><th>Range</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Main Theme</strong></td>
+                    <td>Music</td>
+                    <td>67</td>
+                    <td>21.5s</td>
+                    <td>D3&ndash;A3</td>
+                    <td>The full level theme, looping. Six entry points for different game contexts.</td>
+                </tr>
+                <tr>
+                    <td><strong>Fanfare</strong></td>
+                    <td>Jingle</td>
+                    <td>9</td>
+                    <td>2.6s</td>
+                    <td>B3&ndash;G4</td>
+                    <td>Musical phrase, likely a stage-clear or transition fanfare.</td>
+                </tr>
+                <tr>
+                    <td><strong>Item Jingle</strong></td>
+                    <td>Jingle</td>
+                    <td>7</td>
+                    <td>1.8s</td>
+                    <td>C4&ndash;A4</td>
+                    <td>Ascending melody played on item pickup.</td>
+                </tr>
+                <tr>
+                    <td><strong>Achievement</strong></td>
+                    <td>Jingle</td>
+                    <td>5</td>
+                    <td>1.3s</td>
+                    <td>B4&ndash;D5</td>
+                    <td>Short triumphant phrase for collectibles or milestones.</td>
+                </tr>
+                <tr>
+                    <td><strong>Damage Sweep</strong></td>
+                    <td>SFX</td>
+                    <td>8</td>
+                    <td>0.4s</td>
+                    <td>F#2&ndash;G#2</td>
+                    <td>Rapid descending chromatic glissando. Damage or collision.</td>
+                </tr>
+                <tr>
+                    <td><strong>Death Sound</strong></td>
+                    <td>SFX</td>
+                    <td>3</td>
+                    <td>0.3s</td>
+                    <td>D2&ndash;G2</td>
+                    <td>Three descending bass tones: G2&ndash;E2&ndash;D2. Unmistakable "you died."</td>
+                </tr>
+                <tr>
+                    <td><strong>Powerup</strong></td>
+                    <td>SFX</td>
+                    <td>4</td>
+                    <td>0.4s</td>
+                    <td>D4&ndash;D5</td>
+                    <td>Ascending D major arpeggio: D4&ndash;F#4&ndash;A4&ndash;D5. Classic powerup sound.</td>
+                </tr>
+                <tr>
+                    <td><strong>Bass Phrase</strong></td>
+                    <td>SFX</td>
+                    <td>4</td>
+                    <td>1.4s</td>
+                    <td>C3&ndash;D#3</td>
+                    <td>Low bass motif. Menu or transition context.</td>
+                </tr>
+                <tr>
+                    <td><strong>Alert Beep</strong></td>
+                    <td>SFX</td>
+                    <td>1</td>
+                    <td>1.2s</td>
+                    <td>A#3</td>
+                    <td>Long sustained single tone. Warning or prompt indicator.</td>
+                </tr>
+                <tr>
+                    <td><strong>Blip Low</strong></td>
+                    <td>SFX</td>
+                    <td>2</td>
+                    <td>0.1s</td>
+                    <td>D3&ndash;D#3</td>
+                    <td>Quick two-note chirp. Menu cursor or footstep.</td>
+                </tr>
+                <tr>
+                    <td><strong>Blip High</strong></td>
+                    <td>SFX</td>
+                    <td>2</td>
+                    <td>0.1s</td>
+                    <td>D5&ndash;D6</td>
+                    <td>Quick high-pitched chirp. UI feedback or projectile.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>The Main Theme's Six Entry Points</h3>
+        <p>
+            The most interesting finding was that the main theme isn't just <em>one</em> sound&nbsp;&mdash; it's <em>six</em>. The game code references six different starting positions within the same 67-note melody:
+        </p>
+
+        <table>
+            <thead>
+                <tr><th>Entry Point</th><th>Starting Note</th><th>Context</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><code>DS:0xD2E9</code></td><td>Note 1/67</td><td>Full theme from beginning</td></tr>
+                <tr><td><code>DS:0xD311</code></td><td>Note 11/67</td><td>Section 2</td></tr>
+                <tr><td><code>DS:0xD339</code></td><td>Note 21/67</td><td>Section 3</td></tr>
+                <tr><td><code>DS:0xD359</code></td><td>Note 29/67</td><td>Section 4</td></tr>
+                <tr><td><code>DS:0xD365</code></td><td>Note 32/67</td><td>Section 5</td></tr>
+                <tr><td><code>DS:0xD3C5</code></td><td>Note 56/67</td><td>Ending phrase (last 12 notes)</td></tr>
+            </tbody>
+        </table>
+
+        <p>
+            Each entry point shares the same terminator at note 67. This is a space-efficient technique: instead of storing six separate melodies, the composer wrote one continuous piece and marked cue points within it. The game can hop into the theme at different emotional beats depending on the gameplay context&nbsp;&mdash; a full introduction, a shorter pickup, or just the concluding flourish.
+        </p>
+
+        <!-- ===== PART 9: WAV SYNTHESIS ===== -->
+        <h2>Synthesizing WAV Files</h2>
+
+        <p>
+            With all the data extracted, the final step was converting PIT divisor sequences into playable audio. Since the PC Speaker produces square waves, the synthesis is straightforward:
+        </p>
+
+<pre><code>def generate_square_wave(notes, filepath):
+    samples = []
+    for divisor, duration_ticks in notes:
+        freq = 1193182 / divisor
+        num_samples = int(duration_ticks * 0.0549 * 44100)
+
+        for i in range(num_samples):
+            t = i / 44100
+            <span style="color:#6c7086"># Square wave: positive or negative half-cycle</span>
+            if math.sin(2 * math.pi * freq * t) >= 0:
+                samples.append(int(0.5 * 32767))
+            else:
+                samples.append(int(-0.5 * 32767))
+
+    <span style="color:#6c7086"># Write standard PCM WAV</span>
+    with wave.open(filepath, 'w') as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)    <span style="color:#6c7086"># 16-bit</span>
+        wf.setframerate(44100)
+        wf.writeframes(struct.pack(f'&lt;{len(samples)}h', *samples))</code></pre>
+
+        <p>
+            Each divisor becomes a frequency. Each duration (in ticks) becomes a sample count at 44.1 kHz. The square wave is the mathematically perfect representation of what the PC Speaker actually produces&nbsp;&mdash; no filtering, no softening, just hard positive/negative transitions. It's harsh, but it's authentic.
+        </p>
+        <p>
+            The resulting 11 WAV files total about 2.8 MB&nbsp;&mdash; stored inside a 34KB executable that fit on a single floppy disk.
+        </p>
+
+        <div class="section-divider">&bull; &bull; &bull;</div>
+
+        <!-- ===== PART 10: THE PIPELINE ===== -->
+        <h2>The Full Pipeline</h2>
+
+        <p>
+            The complete extraction process, from raw binary to playable audio, works in four stages:
+        </p>
+
+        <div class="diagram-box">
+<pre>
+  COMIC.EXE (34KB)
+       │
+       ▼
+┌─────────────────┐
+│  MZ Header      │  Parse entry point, CS,
+│  Parse          │  header size, allocations
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│  EXEPACK        │  Backward RLE decompress
+│  Decompress     │  33KB → 100KB in-memory image
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│  Sound Table    │  Read (divisor, duration) pairs
+│  Extract        │  from known offsets until 0x0000
+└────────┬────────┘
+         │
+         ▼
+┌─────────────────┐
+│  Square Wave    │  PIT divisor → frequency
+│  Synthesize     │  Duration ticks → sample count
+└────────┬────────┘
+         │
+         ▼
+   11 WAV files + HTML player
+</pre>
+        </div>
+
+        <p>
+            The decoder runs in under a second on modern hardware. Everything is in a single Python script with no external dependencies beyond the standard library&nbsp;&mdash; just <code>struct</code>, <code>wave</code>, and <code>math</code>.
+        </p>
+
+        <!-- ===== PART 11: REFLECTIONS ===== -->
+        <h2>What I Learned</h2>
+
+        <p>
+            This project reinforced something I keep rediscovering in retro game reverse engineering: <strong>the simplest-sounding problems have the most layers</strong>.
+        </p>
+        <p>
+            "Find the music in this executable" sounds like it should take an afternoon. But it requires understanding:
+        </p>
+        <ul>
+            <li>x86 real-mode segmented addressing</li>
+            <li>The PIT hardware and how it maps divisors to frequencies</li>
+            <li>Interrupt-driven sound playback architecture</li>
+            <li>MZ executable format and segment initialization</li>
+            <li>EXEPACK compression and backward RLE decompression</li>
+            <li>Turbo C runtime startup conventions</li>
+            <li>How to verify decompression without reference data</li>
+        </ul>
+        <p>
+            Each layer is individually straightforward. It's the compounding that makes it hard. You can't find the sound data without decompressing the executable. You can't decompress the executable without understanding the MZ header. You can't interpret the sound data without understanding the PIT. And none of this is documented anywhere for this specific game.
+        </p>
+
+        <blockquote>
+            <p>
+                A 34-kilobyte executable from 1990 contains a complete game engine, a sound system, EXEPACK compression, and 11 pieces of audio. Every byte was accounted for. Every trick in the book was used. Modern software has a lot to learn from code written when RAM was measured in kilobytes.
+            </p>
+        </blockquote>
+
+        <p>
+            Michael Denio built something remarkable in <em>Captain Comic</em>. The platforming, the colorful EGA graphics, the catchy theme music&nbsp;&mdash; all running on hardware that most people dismissed as "not a gaming platform." Thirty-six years later, his sound engine still decodes cleanly, byte for byte, note for note.
+        </p>
+        <p>
+            The beachballs are bouncing, and the music is playing again.
+        </p>
+
+        <!-- ---- Footer ---- -->
+        <div class="article-footer">
+            <p>
+                <em>The decoder script (<code>decode_sound.py</code>), WAV files, and an interactive HTML player are available in the project repository. The game, The Adventures of Captain Comic, was created by Michael Denio and published as shareware in 1988 (version SH1.0, 1990).</em>
+            </p>
+            <ul class="tag-list">
+                <li><a href="#">Reverse Engineering</a></li>
+                <li><a href="#">DOS Games</a></li>
+                <li><a href="#">Retro Computing</a></li>
+                <li><a href="#">Audio Programming</a></li>
+                <li><a href="#">x86 Assembly</a></li>
+                <li><a href="#">Captain Comic</a></li>
+            </ul>
+        </div>
+
+    </article>
+</body>
+</html>

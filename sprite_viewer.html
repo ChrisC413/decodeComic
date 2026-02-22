@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Captain Comic - Decoded SHP Sprites</title>
+<style>
+body { background: #222; color: #eee; font-family: monospace; padding: 20px; }
+h1 { color: #ff5; }
+h2 { color: #5ff; border-bottom: 1px solid #555; padding-bottom: 5px; }
+.sprite-group { margin: 20px 0; }
+.sprite-sheet { image-rendering: pixelated; border: 2px solid #555; margin: 10px 0; }
+.frames { display: flex; gap: 10px; flex-wrap: wrap; }
+.frame { text-align: center; }
+.frame img { image-rendering: pixelated; border: 1px solid #444; }
+.frame span { display: block; font-size: 11px; color: #888; }
+.info { color: #aaa; font-size: 13px; margin: 5px 0; }
+.color-map { font-size: 12px; line-height: 1.2; margin: 10px 0; }
+.color-legend { display: flex; gap: 15px; margin: 10px 0; flex-wrap: wrap; }
+.color-swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid #888; vertical-align: middle; margin-right: 4px; }
+</style>
+</head>
+<body>
+<h1>Captain Comic - Decoded .SHP Sprites</h1>
+<p class="info">
+Format: 16×16 EGA planar sprites | 4 color planes (Blue, Green, Red, Intensity) + AND mask<br>
+Frame size: 160 bytes | Palette: Standard EGA 16-color
+</p>
+
+<div class="color-legend">
+<strong>EGA Palette:</strong>
+<span><span class="color-swatch" style="background:#000"></span>0 Black</span>
+<span><span class="color-swatch" style="background:#00a"></span>1 Blue</span>
+<span><span class="color-swatch" style="background:#0a0"></span>2 Green</span>
+<span><span class="color-swatch" style="background:#0aa"></span>3 Cyan</span>
+<span><span class="color-swatch" style="background:#a00"></span>4 Red</span>
+<span><span class="color-swatch" style="background:#a0a"></span>5 Magenta</span>
+<span><span class="color-swatch" style="background:#a50"></span>6 Brown</span>
+<span><span class="color-swatch" style="background:#aaa"></span>7 Lt Gray</span>
+<span><span class="color-swatch" style="background:#555"></span>8 Dk Gray</span>
+<span><span class="color-swatch" style="background:#55f"></span>9 Lt Blue</span>
+<span><span class="color-swatch" style="background:#5f5"></span>10 Lt Green</span>
+<span><span class="color-swatch" style="background:#5ff"></span>11 Lt Cyan</span>
+<span><span class="color-swatch" style="background:#f55"></span>12 Lt Red</span>
+<span><span class="color-swatch" style="background:#f5f"></span>13 Lt Magenta</span>
+<span><span class="color-swatch" style="background:#ff5"></span>14 Yellow</span>
+<span><span class="color-swatch" style="background:#fff"></span>15 White</span>
+</div>
+
+<div id="sprites"></div>
+
+<script>
+const sprites = [
+  { name: "BALL", frames: 4, desc: "Beachball - bouncing hazard" },
+  { name: "BEE", frames: 6, desc: "Bee enemy" },
+  { name: "BIRD2", frames: 6, desc: "Bird enemy" },
+  { name: "BUG", frames: 3, desc: "Bug enemy" },
+  { name: "CUBE", frames: 4, desc: "Cube collectible" },
+  { name: "FB", frames: 3, desc: "Fireball" },
+  { name: "FROG", frames: 3, desc: "Frog enemy" },
+  { name: "GLOBE", frames: 4, desc: "Globe collectible" },
+  { name: "ROCK", frames: 4, desc: "Rock hazard" },
+  { name: "SAUCER", frames: 4, desc: "Flying saucer" },
+  { name: "STAR1", frames: 4, desc: "Star type 1" },
+  { name: "STAR2", frames: 4, desc: "Star type 2" },
+  { name: "STAR3", frames: 3, desc: "Star type 3" },
+];
+
+const container = document.getElementById('sprites');
+for (const s of sprites) {
+  let html = `<div class="sprite-group">`;
+  html += `<h2>${s.name}.SHP</h2>`;
+  html += `<p class="info">${s.desc} | ${s.frames} frames | ${s.frames * 160} bytes</p>`;
+  html += `<img class="sprite-sheet" src="decoded_sprites/${s.name}_sheet.png" alt="${s.name} sprite sheet">`;
+  html += `<div class="frames">`;
+  for (let i = 0; i < s.frames; i++) {
+    html += `<div class="frame">`;
+    html += `<img src="decoded_sprites/${s.name}/${s.name}_frame${i}.png" width="128" height="128">`;
+    html += `<span>Frame ${i}</span></div>`;
+  }
+  html += `</div></div>`;
+  container.innerHTML += html;
+}
+</script>
+</body>
+</html>
